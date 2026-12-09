@@ -10,6 +10,7 @@ struct UiThemeColors
     juce::Colour topBar;
     juce::Colour subBar;
     juce::Colour panelBg;
+    juce::Colour panelBorder;
     juce::Colour screenBg;
     juce::Colour gridLine;
     juce::Colour titleAccent;
@@ -22,7 +23,7 @@ struct UiThemeColors
     juce::Colour postSpecFill;
 };
 
-class VintageKnobLookAndFeel : public juce::LookAndFeel_V4
+class UnifiedKnobLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
@@ -60,19 +61,20 @@ private:
     std::vector<juce::String> getLockedParameterIDs() const;
 
     PultecLilacProAudioProcessor& audioProcessor;
-    VintageKnobLookAndFeel vintageLNF;
+    UnifiedKnobLookAndFeel knobLNF;
     UiThemeColors currentTheme;
 
     juce::ToggleButton bypassBtn { "BYPASS" };
     juce::ComboBox presetCategoryBox, presetItemBox;
+    juce::TextButton prevPresetBtn { "<" }, nextPresetBtn { ">" };
     juce::TextButton savePresetBtn { "Guardar" };
     juce::TextButton resetAllBtn { "Reset" };
-    juce::TextButton slotABtn { "A" }, slotBBtn { "B" }, copyABBtn { "A > B" };
-    juce::TextButton undoBtn { "Undo" }, redoBtn { "Redo" };
+    juce::TextButton slotABtn { "A" }, slotBBtn { "B" }, slotCBtn { "C" }, slotDBtn { "D" }, copySlotBtn { "COPY" };
+    juce::TextButton undoBtn { "↶" }, redoBtn { "↷" };
     juce::ComboBox smartTargetBox, smartTimeBox;
     juce::TextButton smartAssistBtn { "SMART ASSIST" };
 
-    juce::ComboBox phaseModeBox, stereoModeBox, soloBandBox, themeBox;
+    juce::ComboBox phaseModeBox, oversamplingBox, stereoModeBox, soloBandBox, themeBox;
     juce::ToggleButton showPreSpectrumBtn { "Espectro Pre/Post" };
 
     juce::Slider hpfFreqSlider, lpfFreqSlider;
@@ -81,9 +83,9 @@ private:
 
     juce::Slider inputSlider, outputSlider, tubeDriveSlider, toleranceSlider, mixSlider;
     juce::Label inputLabel, outputLabel, tubeDriveLabel, toleranceLabel, mixLabel;
-    juce::ToggleButton lockOutputBtn { "Bloquear Out/Mix" };
+    juce::ToggleButton lockOutputBtn { "LOCK" };
     juce::ToggleButton gainMatchBtn { "GAIN MATCH" };
-    juce::ComboBox analogModeBox, oversamplingBox, headroomBox;
+    juce::ComboBox analogModeBox, headroomBox;
 
     juce::ToggleButton lowActiveBtn { "ON" };
     juce::ComboBox lowFreqBox;
@@ -100,6 +102,7 @@ private:
     juce::Slider meqLowSlider, meqDipSlider, meqHighSlider;
     juce::Label meqLowLabel, meqDipLabel, meqHighLabel;
 
+    juce::Label infoBadgeLabel;
     juce::Label helpBarLabel;
     std::map<juce::Component*, juce::String> helpTexts;
     juce::Component* hoveredComponent = nullptr;
@@ -117,7 +120,7 @@ private:
     std::unique_ptr<SliderAtt> lowBoostAtt, lowAttenAtt, highBoostAtt, highBwAtt, highAttenAtt;
     std::unique_ptr<SliderAtt> meqLowAtt, meqDipAtt, meqHighAtt;
     std::unique_ptr<ComboAtt> lowFreqAtt, highFreqAtt, highAttenSelAtt, meqLowFreqAtt, meqDipFreqAtt, meqHighFreqAtt;
-    std::unique_ptr<ComboAtt> phaseAtt, stereoAtt, soloAtt, analogModeAtt, osAtt, headroomAtt;
+    std::unique_ptr<ComboAtt> phaseAtt, osAtt, stereoAtt, soloAtt, analogModeAtt, headroomAtt;
 
     float currentInDb = -60.0f;
     float currentOutDb = -60.0f;

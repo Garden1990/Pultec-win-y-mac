@@ -141,7 +141,7 @@ private:
     std::atomic<bool> inputClipped { false };
     std::atomic<bool> outputClipped { false };
 
-    juce::ValueTree slotA, slotB;
+    std::array<juce::ValueTree, 4> memorySlots;
     int activeSlot = 0;
 
     std::atomic<bool> analyzing { false };

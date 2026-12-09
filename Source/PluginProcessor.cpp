@@ -9,8 +9,8 @@ PultecLilacProAudioProcessor::PultecLilacProAudioProcessor()
       apvts (*this, &undoManager, "PARAMETERS", createParameterLayout())
 {
     presets = getFactoryPresets();
-    slotA = apvts.copyState();
-    slotB = apvts.copyState();
+    for (int i = 0; i < 4; ++i)
+        memorySlots[i] = apvts.copyState();
     preSpectrumBins.fill (-80.0f);
     postSpectrumBins.fill (-80.0f);
 }
@@ -1181,16 +1181,16 @@ void PultecLilacProAudioProcessor::applySmartAssistResults()
 
 void PultecLilacProAudioProcessor::copyActiveToSlot (int slotIndex)
 {
-    if (slotIndex == 0) slotA = apvts.copyState();
-    else slotB = apvts.copyState();
+    if (slotIndex >= 0 && slotIndex < 4)
+        memorySlots[slotIndex] = apvts.copyState();
 }
 
 void PultecLilacProAudioProcessor::switchToSlot (int slotIndex)
 {
-    if (slotIndex == activeSlot) return;
+    if (slotIndex < 0 || slotIndex >= 4 || slotIndex == activeSlot) return;
     copyActiveToSlot (activeSlot);
     activeSlot = slotIndex;
-    apvts.replaceState (activeSlot == 0 ? slotA.createCopy() : slotB.createCopy());
+    apvts.replaceState (memorySlots[activeSlot].createCopy());
 }
 
 void PultecLilacProAudioProcessor::loadFactoryPreset (int index, const std::vector<juce::String>& lockedParamIDs)

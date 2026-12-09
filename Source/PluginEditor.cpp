@@ -1,49 +1,52 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-void VintageKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
-                                               float sliderPos, const float rotaryStartAngle,
-                                               const float rotaryEndAngle, juce::Slider& slider)
+void UnifiedKnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
+                                              float sliderPos, const float rotaryStartAngle,
+                                              const float rotaryEndAngle, juce::Slider& slider)
 {
     auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (5.0f);
-    auto radius = juce::jmin (bounds.getWidth(), bounds.getHeight()) / 2.0f;
-    auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
-    auto rx = bounds.getCentreX() - radius;
-    auto ry = bounds.getCentreY() - radius;
-    auto rw = radius * 2.0f;
+    float knobSize = juce::jmin (bounds.getWidth(), bounds.getHeight() - 12.0f);
+    float radius = juce::jmax (14.0f, knobSize * 0.44f);
+    float cx = bounds.getCentreX();
+    float cy = bounds.getY() + radius + 4.0f;
+    float toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
     auto accent = slider.findColour (juce::Slider::rotarySliderFillColourId);
 
+    for (int ring = 3; ring >= 1; --ring)
+    {
+        float haloR = radius + (float) ring * 2.4f;
+        float alpha = (sliderPos > 0.01f ? 0.14f : 0.06f) / (float) ring;
+        g.setColour (accent.withAlpha (alpha));
+        g.drawEllipse (cx - haloR, cy - haloR, haloR * 2.0f, haloR * 2.0f, 1.8f);
+    }
+
     juce::Path bgArc;
-    bgArc.addCentredArc (bounds.getCentreX(), bounds.getCentreY(), radius + 2.0f, radius + 2.0f,
-                         0.0f, rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour (juce::Colour (0xff232734));
-    g.strokePath (bgArc, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    bgArc.addCentredArc (cx, cy, radius + 1.5f, radius + 1.5f, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+    g.setColour (juce::Colour (0xff272336));
+    g.strokePath (bgArc, juce::PathStrokeType (3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     juce::Path valArc;
-    valArc.addCentredArc (bounds.getCentreX(), bounds.getCentreY(), radius + 2.0f, radius + 2.0f,
-                          0.0f, rotaryStartAngle, toAngle, true);
-    g.setColour (accent);
-    g.strokePath (valArc, juce::PathStrokeType (3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    valArc.addCentredArc (cx, cy, radius + 1.5f, radius + 1.5f, 0.0f, rotaryStartAngle, toAngle, true);
+    g.setColour (accent.brighter (0.15f));
+    g.strokePath (valArc, juce::PathStrokeType (3.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    juce::ColourGradient knobGrad (juce::Colour (0xff2c3140), bounds.getCentreX(), ry,
-                                   juce::Colour (0xff12151c), bounds.getCentreX(), ry + rw, false);
+    juce::ColourGradient knobGrad (juce::Colour (0xff2e2940), cx, cy - radius,
+                                   juce::Colour (0xff14111d), cx, cy + radius, false);
     g.setGradientFill (knobGrad);
-    g.fillEllipse (rx, ry, rw, rw);
+    g.fillEllipse (cx - radius, cy - radius, radius * 2.0f, radius * 2.0f);
 
-    g.setColour (juce::Colour (0xff565e75));
-    g.drawEllipse (rx, ry, rw, rw, 1.5f);
+    g.setColour (accent.withAlpha (0.45f));
+    g.drawEllipse (cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.3f);
 
-    float innerR = radius * 0.68f;
-    g.setColour (juce::Colour (0xff1b1f29));
-    g.fillEllipse (bounds.getCentreX() - innerR, bounds.getCentreY() - innerR, innerR * 2.0f, innerR * 2.0f);
+    float innerR = radius * 0.66f;
+    g.setColour (juce::Colour (0xff1c1828));
+    g.fillEllipse (cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
 
     juce::Path p;
-    auto pointerLength = radius * 0.85f;
-    auto pointerThickness = 3.0f;
-    p.addRoundedRectangle (-pointerThickness * 0.5f, -radius + 2.0f, pointerThickness, pointerLength * 0.55f, 1.5f);
-    p.applyTransform (juce::AffineTransform::rotation (toAngle).translated (bounds.getCentreX(), bounds.getCentreY()));
-
+    p.addRoundedRectangle (-1.6f, -radius + 2.5f, 3.2f, radius * 0.56f, 1.6f);
+    p.applyTransform (juce::AffineTransform::rotation (toAngle).translated (cx, cy));
     g.setColour (juce::Colours::white);
     g.fillPath (p);
 }
@@ -54,47 +57,47 @@ UiThemeColors PultecLilacProAudioProcessorEditor::getThemePalette (int themeIdx)
     {
         case 1:
             return {
-                juce::Colour (0xff132238), juce::Colour (0xff0c1626),
-                juce::Colour (0xff09111e), juce::Colour (0xff0f1c30),
-                juce::Colour (0xff162944), juce::Colour (0xff0a1320),
-                juce::Colour (0xff223859),
-                juce::Colour (0xff7cc6fe), juce::Colour (0xff5aa9e6),
-                juce::Colour (0xff90e0ef), juce::Colour (0xfff4d58d),
-                juce::Colour (0xff80ed99), juce::Colour (0xffffb703),
-                juce::Colour (0xff90e0ef), juce::Colour (0xff5aa9e6)
+                juce::Colour (0xff161829), juce::Colour (0xff0e101c),
+                juce::Colour (0xff121021), juce::Colour (0xff19162d),
+                juce::Colour (0xff1e1b33), juce::Colour (0xff5c7cfa),
+                juce::Colour (0xff0d0b17), juce::Colour (0xff2b2645),
+                juce::Colour (0xffb197fc), juce::Colour (0xff748ffc),
+                juce::Colour (0xff66d9e8), juce::Colour (0xffff8787),
+                juce::Colour (0xff63e6be), juce::Colour (0xffffd43b),
+                juce::Colour (0xffb197fc), juce::Colour (0xff66d9e8)
             };
         case 2:
             return {
-                juce::Colour (0xff231e1b), juce::Colour (0xff161311),
-                juce::Colour (0xff110e0c), juce::Colour (0xff1c1714),
-                juce::Colour (0xff28221e), juce::Colour (0xff120f0d),
-                juce::Colour (0xff3a312b),
-                juce::Colour (0xffe9c46a), juce::Colour (0xffe76f51),
-                juce::Colour (0xfff4a261), juce::Colour (0xffd4a373),
-                juce::Colour (0xffa3b18a), juce::Colour (0xffe9c46a),
-                juce::Colour (0xfff4a261), juce::Colour (0xffe9c46a)
+                juce::Colour (0xff1d1726), juce::Colour (0xff120e18),
+                juce::Colour (0xff16111e), juce::Colour (0xff1f182b),
+                juce::Colour (0xff251d33), juce::Colour (0xffe599f7),
+                juce::Colour (0xff110d17), juce::Colour (0xff362a4a),
+                juce::Colour (0xffe599f7), juce::Colour (0xff9775fa),
+                juce::Colour (0xfff783ac), juce::Colour (0xff66d9e8),
+                juce::Colour (0xffffa94d), juce::Colour (0xffffd43b),
+                juce::Colour (0xffe599f7), juce::Colour (0xff9775fa)
             };
         case 3:
             return {
-                juce::Colour (0xff101419), juce::Colour (0xff090b0e),
-                juce::Colour (0xff07090c), juce::Colour (0xff0d1116),
-                juce::Colour (0xff141920), juce::Colour (0xff080a0d),
-                juce::Colour (0xff1f2732),
-                juce::Colour (0xff00f5d4), juce::Colour (0xff00bbf9),
-                juce::Colour (0xff00f5d4), juce::Colour (0xff38b000),
-                juce::Colour (0xff70e000), juce::Colour (0xfffee440),
-                juce::Colour (0xff00f5d4), juce::Colour (0xff00bbf9)
+                juce::Colour (0xff141624), juce::Colour (0xff0b0d17),
+                juce::Colour (0xff0e101c), juce::Colour (0xff151829),
+                juce::Colour (0xff1b1f33), juce::Colour (0xff3bc9db),
+                juce::Colour (0xff0a0c14), juce::Colour (0xff242b45),
+                juce::Colour (0xff9775fa), juce::Colour (0xff748ffc),
+                juce::Colour (0xff3bc9db), juce::Colour (0xffda77f2),
+                juce::Colour (0xff69db7c), juce::Colour (0xffffd43b),
+                juce::Colour (0xff3bc9db), juce::Colour (0xff9775fa)
             };
         default:
             return {
-                juce::Colour (0xff191e29), juce::Colour (0xff11141c),
-                juce::Colour (0xff0f1219), juce::Colour (0xff151923),
-                juce::Colour (0xff1c212e), juce::Colour (0xff10131b),
-                juce::Colour (0xff232836),
-                juce::Colour (0xffb48ead), juce::Colour (0xff5e81ac),
-                juce::Colour (0xffb48ead), juce::Colour (0xff88c0d0),
-                juce::Colour (0xffa3be8c), juce::Colour (0xffebcb8b),
-                juce::Colour (0xffb48ead), juce::Colour (0xff88c0d0)
+                juce::Colour (0xff1a1626), juce::Colour (0xff110e1a),
+                juce::Colour (0xff141020), juce::Colour (0xff1c172c),
+                juce::Colour (0xff221c34), juce::Colour (0xff9775fa),
+                juce::Colour (0xff0e0b16), juce::Colour (0xff31284a),
+                juce::Colour (0xffc084fc), juce::Colour (0xffa855f7),
+                juce::Colour (0xff38bdf8), juce::Colour (0xfff472b6),
+                juce::Colour (0xff34d399), juce::Colour (0xfffbbf24),
+                juce::Colour (0xffc084fc), juce::Colour (0xff38bdf8)
             };
     }
 }
@@ -112,15 +115,18 @@ void PultecLilacProAudioProcessorEditor::applyTheme (int themeIdx)
     highBoostSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.highAccent);
     highBandwidthSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.highAccent);
     highAttenSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.highAccent);
-    meqLowSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.masterAccent);
-    meqDipSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.masterAccent);
-    meqHighSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.masterAccent);
+    meqLowSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.midAccent);
+    meqDipSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.midAccent);
+    meqHighSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.midAccent);
     inputSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.masterAccent);
     outputSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.masterAccent);
     tubeDriveSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.titleAccent);
-    mixSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.midAccent);
-    toleranceSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.midAccent);
-    smartAssistBtn.setColour (juce::TextButton::buttonColourId, currentTheme.titleAccent.darker (0.25f));
+    mixSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.highAccent);
+    toleranceSlider.setColour (juce::Slider::rotarySliderFillColourId, currentTheme.filterAccent);
+
+    smartAssistBtn.setColour (juce::TextButton::buttonColourId, currentTheme.titleAccent.darker (0.28f));
+    infoBadgeLabel.setColour (juce::Label::backgroundColourId, currentTheme.titleAccent.darker (0.18f));
+    infoBadgeLabel.setColour (juce::Label::textColourId, juce::Colours::white);
     helpBarLabel.setColour (juce::Label::backgroundColourId, currentTheme.topBar);
 
     repaint();
@@ -139,7 +145,7 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
     resizerCorner->setAlwaysOnTop (true);
 
     setWantsKeyboardFocus (true);
-    setLookAndFeel (&vintageLNF);
+    setLookAndFeel (&knobLNF);
     currentTheme = getThemePalette (audioProcessor.savedThemeIndex);
 
     addAndMakeVisible (bypassBtn);
@@ -148,35 +154,80 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
 
     addAndMakeVisible (presetCategoryBox);
     addAndMakeVisible (presetItemBox);
+    addAndMakeVisible (prevPresetBtn);
+    addAndMakeVisible (nextPresetBtn);
     addAndMakeVisible (savePresetBtn);
     savePresetBtn.onClick = [this] { promptSaveUserPreset(); };
+    prevPresetBtn.onClick = [this]
+    {
+        int n = presetItemBox.getNumItems();
+        if (n > 0)
+            presetItemBox.setSelectedItemIndex ((presetItemBox.getSelectedItemIndex() - 1 + n) % n, juce::sendNotification);
+    };
+    nextPresetBtn.onClick = [this]
+    {
+        int n = presetItemBox.getNumItems();
+        if (n > 0)
+            presetItemBox.setSelectedItemIndex ((presetItemBox.getSelectedItemIndex() + 1) % n, juce::sendNotification);
+    };
     populatePresetsMenu();
     registerHelp (&presetCategoryBox, "CATEGORIA DE PRESETS: Filtra los 28 ajustes por instrumento (usa la rueda del raton para cambiar rapido).");
-    registerHelp (&presetItemBox, "SELECTOR DE PRESET: Carga un ajuste calibrado (puedes recorrerlos con la rueda del raton).");
+    registerHelp (&presetItemBox, "SELECTOR DE PRESET: Carga un ajuste calibrado (puedes recorrerlos con la rueda o flechas < >).");
+    registerHelp (&prevPresetBtn, "PRESET ANTERIOR (<): Carga el preset anterior dentro de la categoria activa.");
+    registerHelp (&nextPresetBtn, "PRESET SIGUIENTE (>): Carga el siguiente preset dentro de la categoria activa.");
     registerHelp (&savePresetBtn, "GUARDAR PRESET: Guarda tu configuracion actual como un preset propio en Documentos/Lilac Audio.");
 
     addAndMakeVisible (resetAllBtn);
     resetAllBtn.onClick = [this]
     {
         audioProcessor.resetAllParameters();
-        helpBarLabel.setText ("  RESET: Todos los controles han vuelto a cero (puedes recuperarlo con Ctrl+Z).", juce::dontSendNotification);
+        helpBarLabel.setText ("  [INIT] Todos los parametros reiniciados a estado neutro (Ctrl+Z para deshacer).", juce::dontSendNotification);
     };
     registerHelp (&resetAllBtn, "RESET: Devuelve todas las perillas y selectores a cero de un golpe (se guarda en el historial de Ctrl+Z).");
 
     addAndMakeVisible (slotABtn);
     addAndMakeVisible (slotBBtn);
-    addAndMakeVisible (copyABBtn);
-    slotABtn.onClick = [this] { audioProcessor.switchToSlot (0); repaint(); };
-    slotBBtn.onClick = [this] { audioProcessor.switchToSlot (1); repaint(); };
-    copyABBtn.onClick = [this] { audioProcessor.copyActiveToSlot (1 - audioProcessor.getActiveSlot()); };
-    registerHelp (&slotABtn, "MEMORIA A: Activa la configuracion A para comparar dos ecualizaciones distintas al instante.");
-    registerHelp (&slotBBtn, "MEMORIA B: Activa la configuracion B para comparar alternativas sin perder tus ajustes.");
-    registerHelp (&copyABBtn, "COPIAR A > B: Copia los ajustes actuales a la otra memoria para hacer variaciones rapidas.");
+    addAndMakeVisible (slotCBtn);
+    addAndMakeVisible (slotDBtn);
+    addAndMakeVisible (copySlotBtn);
+
+    auto selectBank = [this] (int idx)
+    {
+        audioProcessor.switchToSlot (idx);
+        helpBarLabel.setText ("  MEMORIA " + juce::String::charToString ('A' + idx) + " activa para comparacion instantanea.", juce::dontSendNotification);
+        repaint();
+    };
+    slotABtn.onClick = [selectBank] { selectBank (0); };
+    slotBBtn.onClick = [selectBank] { selectBank (1); };
+    slotCBtn.onClick = [selectBank] { selectBank (2); };
+    slotDBtn.onClick = [selectBank] { selectBank (3); };
+    copySlotBtn.onClick = [this]
+    {
+        int active = audioProcessor.getActiveSlot();
+        int dest = (active == 0) ? 1 : 0;
+        audioProcessor.copyActiveToSlot (dest);
+        helpBarLabel.setText ("  COPY: Ajustes de memoria " + juce::String::charToString ('A' + active)
+                                  + " copiados a memoria " + juce::String::charToString ('A' + dest) + ".", juce::dontSendNotification);
+        repaint();
+    };
+    registerHelp (&slotABtn, "BANCO A: Activa la memoria A para comparar curvas de EQ al instante.");
+    registerHelp (&slotBBtn, "BANCO B: Activa la memoria B para probar alternativas sin perder tu ajuste.");
+    registerHelp (&slotCBtn, "BANCO C: Tercera memoria rapida para comparar variantes de mezcla o master.");
+    registerHelp (&slotDBtn, "BANCO D: Cuarta memoria rapida para guardar otra alternativa de EQ.");
+    registerHelp (&copySlotBtn, "COPY: Copia la memoria activa a la memoria alternativa para hacer variaciones rapidas.");
 
     addAndMakeVisible (undoBtn);
     addAndMakeVisible (redoBtn);
-    undoBtn.onClick = [this] { audioProcessor.undoManager.undo(); };
-    redoBtn.onClick = [this] { audioProcessor.undoManager.redo(); };
+    undoBtn.onClick = [this]
+    {
+        audioProcessor.undoManager.undo();
+        helpBarLabel.setText ("  DESHACER: Ultimo cambio revertido.", juce::dontSendNotification);
+    };
+    redoBtn.onClick = [this]
+    {
+        audioProcessor.undoManager.redo();
+        helpBarLabel.setText ("  REHACER: Cambio vuelto a aplicar.", juce::dontSendNotification);
+    };
     registerHelp (&undoBtn, "DESHACER (Ctrl+Z): Revierte el ultimo cambio realizado en cualquier perilla o selector.");
     registerHelp (&redoBtn, "REHACER (Ctrl+Y): Vuelve a aplicar un ajuste que acabas de deshacer.");
 
@@ -203,6 +254,10 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
                 "MODO DE FASE: Zero Latency (inmediato), Natural Phase (sin deformacion en agudos) o Fase Lineal (cero desfase para buses/master).");
     phaseAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "phaseMode", phaseModeBox);
 
+    setupCombo (oversamplingBox, { "OS: Off (1x)", "OS: 2x HQ", "OS: 4x Ultra", "OS: 8x Master" },
+                "OVERSAMPLING (hasta 8x): Aumenta la resolucion interna para eliminar aliasing en saturacion y agudos extremos.");
+    osAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "oversampling", oversamplingBox);
+
     setupCombo (stereoModeBox, { "Estereo L/R", "Solo Mid (Centro)", "Solo Side (Lados)", "M/S Split (Graves M / Agudos S)" },
                 "ESTEREO / MID-SIDE: Procesa estereo normal, solo centro (Mid), solo lados (Side) o graves en Mid y agudos en Side.");
     stereoAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "stereoMode", stereoModeBox);
@@ -215,12 +270,12 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
     showPreSpectrumBtn.setToggleState (true, juce::dontSendNotification);
     registerHelp (&showPreSpectrumBtn, "ESPECTRO PRE / POST EQ: Muestra la senal original (gris tenue) superpuesta a la senal procesada.");
 
-    setupCombo (themeBox, { "Tema: Lilac Pro", "Tema: Pultec Blue", "Tema: Vintage Gold", "Tema: Midnight Cyan" },
-                "TEMA VISUAL (4 COLORES): Cambia el esquema de color de toda la interfaz a tu gusto.");
+    setupCombo (themeBox, { "Tema: Lilac Pro", "Tema: Pultec Blue", "Tema: Warm Plum", "Tema: Midnight Cyan" },
+                "TEMA VISUAL (4 COLORES): Cambia el esquema de color unificado de toda la interfaz.");
     themeBox.setSelectedId (audioProcessor.savedThemeIndex + 1, juce::dontSendNotification);
     themeBox.onChange = [this] { applyTheme (themeBox.getSelectedId() - 1); };
 
-    setupKnob (hpfFreqSlider, hpfFreqLabel, "HPF (CORTE GRAVE)",
+    setupKnob (hpfFreqSlider, hpfFreqLabel, "HPF (GRAVE)",
                "FILTRO PASO-ALTO (20 Hz - 350 Hz): Corta subgraves innecesarios antes de entrar a las valvulas (20 Hz = Off).",
                20.0, currentTheme.filterAccent);
     hpfFreqSlider.textFromValueFunction = [] (double val)
@@ -240,7 +295,7 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
                 "PENDIENTE HPF (6 a 24 dB/oct): 6-12 dB/oct es suave y musical; 18-24 dB/oct limpia de forma quirurgica.");
     hpfSlopeAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "hpfSlope", hpfSlopeBox);
 
-    setupKnob (lpfFreqSlider, lpfFreqLabel, "LPF (CORTE AGUDO)",
+    setupKnob (lpfFreqSlider, lpfFreqLabel, "LPF (AGUDO)",
                "FILTRO PASO-BAJO (20 kHz - 3 kHz): Suaviza asperezas o brillo excesivo en agudos (20.0 kHz = Off).",
                20000.0, currentTheme.filterAccent);
     lpfFreqSlider.textFromValueFunction = [] (double val)
@@ -275,10 +330,10 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
     setupKnob (tubeDriveSlider, tubeDriveLabel, "DRIVE", "SATURACION ANALOGICA: Cantidad de color armonico de valvula o nucleo de transformador.", 2.0, currentTheme.titleAccent);
     tubeAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "tubeDrive", tubeDriveSlider);
 
-    setupKnob (mixSlider, mixLabel, "MEZCLA", "MEZCLA PARALELA (Dry/Wet): Combina la senal original con la procesada (0% seca, 100% procesada).", 100.0, currentTheme.midAccent);
+    setupKnob (mixSlider, mixLabel, "MEZCLA", "MEZCLA PARALELA (Dry/Wet): Combina la senal original con la procesada (0% seca, 100% procesada).", 100.0, currentTheme.highAccent);
     mixAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "mix", mixSlider);
 
-    setupKnob (toleranceSlider, toleranceLabel, "TOL L/R", "TOLERANCIA ANALOGICA L/R: Simula micro-diferencias reales entre canal L y R para mayor anchura.", 0.35, currentTheme.midAccent);
+    setupKnob (toleranceSlider, toleranceLabel, "TOL L/R", "TOLERANCIA ANALOGICA L/R: Simula micro-diferencias reales entre canal L y R para mayor anchura.", 0.35, currentTheme.filterAccent);
     tolAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "analogTolerance", toleranceSlider);
 
     addAndMakeVisible (gainMatchBtn);
@@ -286,11 +341,7 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
     registerHelp (&gainMatchBtn, "AUTO GAIN MATCH: Iguala automaticamente el volumen percibido de salida con el de entrada.");
 
     addAndMakeVisible (lockOutputBtn);
-    registerHelp (&lockOutputBtn, "BLOQUEAR OUT/MIX: Mantiene fijos Entrada, Salida, Gain Match y Mezcla al cambiar de preset.");
-
-    setupCombo (oversamplingBox, { "OS: Off (1x)", "OS: 2x HQ", "OS: 4x Ultra", "OS: 8x Master" },
-                "OVERSAMPLING (hasta 8x): Aumenta la resolucion interna para eliminar aliasing en saturacion y agudos extremos.");
-    osAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "oversampling", oversamplingBox);
+    registerHelp (&lockOutputBtn, "LOCK (Bloquear Out/Mix): Mantiene fijos Entrada, Salida, Gain Match y Mezcla al cambiar de preset.");
 
     setupCombo (headroomBox, { "Cal: -18 dBFS", "Cal: -14 dBFS", "Cal: -12 dBFS" },
                 "CALIBRACION HEADROOM: Define a que nivel dBFS empieza a saturar con fuerza la etapa analogica.");
@@ -344,27 +395,33 @@ PultecLilacProAudioProcessorEditor::PultecLilacProAudioProcessorEditor (PultecLi
                 "FREC. REALCE MEDIO-GRAVE: Selecciona la frecuencia para dar calidez y cuerpo en medios-graves.");
     meqLowFreqAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "meqLowPeakFreq", meqLowFreqBox);
     setupKnob (meqLowSlider, meqLowLabel, "MEDIO-GRAVE +",
-               "REALCE MEDIO-GRAVE (Low Mid Peak): Da cuerpo y calidez a guitarras, cajas o voces finas.", 0.0, currentTheme.masterAccent);
+               "REALCE MEDIO-GRAVE (Low Mid Peak): Da cuerpo y calidez a guitarras, cajas o voces finas.", 0.0, currentTheme.midAccent);
     meqLowAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "meqLowPeak", meqLowSlider);
 
     setupCombo (meqDipFreqBox, { "200 Hz", "300 Hz", "500 Hz", "700 Hz", "1 kHz", "1.5 kHz", "2 kHz", "3 kHz", "4 kHz", "5 kHz", "7 kHz" },
                 "FREC. RECORTE MEDIOS: Selecciona la frecuencia donde limpiar sonido acartonado, nasal o dureza.");
     meqDipFreqAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "meqDipFreq", meqDipFreqBox);
     setupKnob (meqDipSlider, meqDipLabel, "RECORTE MEDIOS",
-               "RECORTE DE MEDIOS (Mid Dip): Atenua frecuencias molestas o acartonadas en el centro de la mezcla.", 0.0, currentTheme.masterAccent);
+               "RECORTE DE MEDIOS (Mid Dip): Atenua frecuencias molestas o acartonadas en el centro de la mezcla.", 0.0, currentTheme.midAccent);
     meqDipAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "meqDip", meqDipSlider);
 
     setupCombo (meqHighFreqBox, { "1.5 kHz", "2 kHz", "3 kHz", "4 kHz", "5 kHz" },
                 "FREC. PRESENCIA MEDIO-ALTA: Selecciona la frecuencia para acercar voces, solos o ataque de percusion.");
     meqHighFreqAtt = std::make_unique<ComboAtt> (audioProcessor.apvts, "meqHighPeakFreq", meqHighFreqBox);
     setupKnob (meqHighSlider, meqHighLabel, "MEDIO-ALTO +",
-               "REALCE MEDIO-ALTO (High Mid Peak): Anade definicion y presencia frontal en medios-altos.", 0.0, currentTheme.masterAccent);
+               "REALCE MEDIO-ALTO (High Mid Peak): Anade definicion y presencia frontal en medios-altos.", 0.0, currentTheme.midAccent);
     meqHighAtt = std::make_unique<SliderAtt> (audioProcessor.apvts, "meqHighPeak", meqHighSlider);
 
+    addAndMakeVisible (infoBadgeLabel);
+    infoBadgeLabel.setText ("INFO", juce::dontSendNotification);
+    infoBadgeLabel.setJustificationType (juce::Justification::centred);
+    infoBadgeLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+
     addAndMakeVisible (helpBarLabel);
-    helpBarLabel.setText ("  Pasa el cursor sobre cualquier control (usa la rueda del raton). Ctrl+Z Deshacer | Doble clic Resetea | Shift+arrastrar Ajuste fino.",
+    helpBarLabel.setText ("  Pasa el cursor sobre cualquier control (rueda del raton activa). Doble clic Resetea | Shift+arrastrar Ajuste fino.",
                           juce::dontSendNotification);
-    helpBarLabel.setColour (juce::Label::textColourId, juce::Colour (0xffd8dee9));
+    helpBarLabel.setColour (juce::Label::textColourId, juce::Colour (0xfff1f5f9));
+    helpBarLabel.setFont (juce::FontOptions (14.0f, juce::Font::bold));
     helpBarLabel.setJustificationType (juce::Justification::centredLeft);
 
     applyTheme (audioProcessor.savedThemeIndex);
@@ -431,7 +488,7 @@ void PultecLilacProAudioProcessorEditor::mouseDown (const juce::MouseEvent& even
     auto rel = event.getEventRelativeTo (this);
     float sx = (float) getWidth() / 1140.0f;
     float sy = (float) getHeight() / 760.0f;
-    juce::Rectangle<int> meterZone (juce::roundToInt (906 * sx), juce::roundToInt (545 * sy),
+    juce::Rectangle<int> meterZone (juce::roundToInt (906 * sx), juce::roundToInt (535 * sy),
                                     juce::roundToInt (210 * sx), juce::roundToInt (175 * sy));
     if (meterZone.contains (rel.getPosition()))
     {
@@ -441,16 +498,16 @@ void PultecLilacProAudioProcessorEditor::mouseDown (const juce::MouseEvent& even
 }
 
 void PultecLilacProAudioProcessorEditor::setupKnob (juce::Slider& slider, juce::Label& label, const juce::String& name,
-                                                   const juce::String& helpText, double defaultVal, juce::Colour accent)
+                                                  const juce::String& helpText, double defaultVal, juce::Colour accent)
 {
     addAndMakeVisible (slider);
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 17);
+    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 68, 18);
     slider.setDoubleClickReturnValue (true, defaultVal);
     slider.setScrollWheelEnabled (true);
     slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
     slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    slider.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xffeceff4));
+    slider.setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xfff8fafc));
     slider.onValueChange = [this, &slider]
     {
         if (hoveredComponent == &slider)
@@ -460,8 +517,8 @@ void PultecLilacProAudioProcessorEditor::setupKnob (juce::Slider& slider, juce::
     addAndMakeVisible (label);
     label.setText (name, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
-    label.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    label.setColour (juce::Label::textColourId, juce::Colour (0xffd8dee9));
+    label.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    label.setColour (juce::Label::textColourId, juce::Colour (0xffe2e8f0));
 
     registerHelp (&slider, helpText);
     registerHelp (&label, helpText);
@@ -507,7 +564,7 @@ juce::String PultecLilacProAudioProcessorEditor::getLiveValueReadout (juce::Comp
     if (comp == &meqHighSlider || comp == &meqHighLabel)
         return " [Valor real: +" + juce::String (meqHighSlider.getValue() * 1.00, 1) + " dB en " + meqHighFreqBox.getText() + "]";
     if (comp == &inputSlider || comp == &inputLabel)
-        return " [Ganancia: " + juce::String (inputSlider.getValue(), 1) + " dB]";
+        return " [Entrada: " + juce::String (inputSlider.getValue(), 1) + " dB]";
     if (comp == &outputSlider || comp == &outputLabel)
         return " [Salida: " + juce::String (outputSlider.getValue(), 1) + " dB]";
     if (comp == &tubeDriveSlider || comp == &tubeDriveLabel)
@@ -685,9 +742,18 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (currentTheme.topBar);
     g.fillRect (0, 0, 1140, 44);
 
+    g.setColour (currentTheme.titleAccent.darker (0.22f));
+    g.fillRoundedRectangle (10.0f, 7.0f, 38.0f, 30.0f, 6.0f);
+    g.setColour (juce::Colours::white);
+    g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+    g.drawText ("EQ1A", 10, 7, 38, 30, juce::Justification::centred);
+
     g.setColour (currentTheme.titleAccent);
-    g.setFont (juce::FontOptions (17.5f, juce::Font::bold));
-    g.drawText ("PULTEC-1A LILAC PRO", 14, 6, 208, 32, juce::Justification::centredLeft);
+    g.setFont (juce::FontOptions (15.5f, juce::Font::bold));
+    g.drawText ("PULTEC-1A LILAC PRO", 53, 5, 195, 19, juce::Justification::centredLeft);
+    g.setColour (juce::Colour (0xff94a3b8));
+    g.setFont (juce::FontOptions (10.0f));
+    g.drawText ("LILAC AUDIO v3.5", 53, 22, 180, 15, juce::Justification::centredLeft);
 
     g.setColour (currentTheme.subBar);
     g.fillRect (0, 44, 1140, 38);
@@ -695,14 +761,14 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
     juce::Rectangle<float> curveArea (14.0f, 90.0f, 874.0f, 134.0f);
     g.setColour (currentTheme.screenBg);
     g.fillRoundedRectangle (curveArea, 8.0f);
-    g.setColour (juce::Colour (0xff3b4252));
-    g.drawRoundedRectangle (curveArea, 8.0f, 1.2f);
+    g.setColour (currentTheme.panelBorder.withAlpha (0.45f));
+    g.drawRoundedRectangle (curveArea, 8.0f, 1.3f);
 
     const float dbMeterWidth = 54.0f;
     juce::Rectangle<float> plotArea = curveArea.withTrimmedRight (dbMeterWidth);
     juce::Rectangle<float> dbScaleArea (plotArea.getRight(), curveArea.getY(), dbMeterWidth, curveArea.getHeight());
 
-    g.setColour (currentTheme.topBar.withAlpha (0.85f));
+    g.setColour (currentTheme.topBar.withAlpha (0.90f));
     g.fillRoundedRectangle (dbScaleArea.reduced (2.0f, 2.0f), 5.0f);
     g.setColour (currentTheme.gridLine);
     g.drawLine (dbScaleArea.getX(), curveArea.getY() + 4.0f, dbScaleArea.getX(), curveArea.getBottom() - 4.0f, 1.0f);
@@ -719,16 +785,16 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
 
     const float dbTicks[] = { 12.0f, 6.0f, 0.0f, -6.0f, -12.0f };
     const char* dbTickLabels[] = { "+12", "+6", "0 dB", "-6", "-12" };
-    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
 
     for (int i = 0; i < 5; ++i)
     {
         float ty = dbToY (dbTicks[i]);
         bool isZero = (i == 2);
-        g.setColour (isZero ? currentTheme.gridLine.brighter (0.35f) : currentTheme.gridLine);
+        g.setColour (isZero ? currentTheme.gridLine.brighter (0.4f) : currentTheme.gridLine);
         g.drawLine (plotArea.getX() + 6.0f, ty, plotArea.getRight() - 4.0f, ty, isZero ? 1.1f : 0.7f);
 
-        g.setColour (isZero ? juce::Colours::white.withAlpha (0.9f) : juce::Colour (0xff8c96ae));
+        g.setColour (isZero ? juce::Colours::white.withAlpha (0.95f) : juce::Colour (0xff94a3b8));
         g.drawText (dbTickLabels[i], (int) dbScaleArea.getX() + 14, (int) ty - 6, 36, 12, juce::Justification::centredLeft);
     }
 
@@ -741,7 +807,7 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
         float gx = plotArea.getX() + 8.0f + normX * (plotArea.getWidth() - 16.0f);
         g.setColour (currentTheme.gridLine);
         g.drawLine (gx, plotArea.getY() + 4, gx, plotArea.getBottom() - 14, 0.8f);
-        g.setColour (juce::Colour (0xff6c768f));
+        g.setColour (juce::Colour (0xff7c87a1));
         g.drawText (gridLabels[i], (int) gx - 16, (int) plotArea.getBottom() - 14, 32, 12, juce::Justification::centred);
     }
 
@@ -761,7 +827,7 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
         }
         prePath.lineTo (plotArea.getRight() - 4, plotArea.getBottom() - 14);
         prePath.closeSubPath();
-        g.setColour (juce::Colour (0xffd8dee9).withAlpha (0.09f));
+        g.setColour (juce::Colour (0xffe2e8f0).withAlpha (0.09f));
         g.fillPath (prePath);
     }
 
@@ -776,7 +842,7 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
     }
     postPath.lineTo (plotArea.getRight() - 4, plotArea.getBottom() - 14);
     postPath.closeSubPath();
-    g.setColour (currentTheme.postSpecFill.withAlpha (0.16f));
+    g.setColour (currentTheme.postSpecFill.withAlpha (0.18f));
     g.fillPath (postPath);
 
     std::vector<float> freqs, mags;
@@ -799,14 +865,14 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
             else eqPath.lineTo (px, py);
         }
         g.setColour (currentTheme.curveLine);
-        g.strokePath (eqPath, juce::PathStrokeType (2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (eqPath, juce::PathStrokeType (2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     float barX = dbScaleArea.getX() + 5.0f;
     float barW = 6.0f;
     float topBarY = dbToY (maxDisplayDb);
     float botBarY = dbToY (-maxDisplayDb);
-    g.setColour (juce::Colour (0xff1d2230));
+    g.setColour (juce::Colour (0xff1d182b));
     g.fillRoundedRectangle (barX, topBarY, barW, botBarY - topBarY, 2.5f);
 
     if (maxBoostDb > 0.1f)
@@ -818,7 +884,7 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
     if (maxCutDb < -0.1f)
     {
         float yBot = dbToY (maxCutDb);
-        g.setColour (currentTheme.lowAccent);
+        g.setColour (currentTheme.highAccent);
         g.fillRoundedRectangle (barX, zeroY, barW, yBot - zeroY, 2.0f);
     }
 
@@ -827,36 +893,39 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("+" + juce::String (juce::jmin (18.0f, maxBoostDb), 1),
                 (int) dbScaleArea.getX() + 2, (int) curveArea.getY() + 2, (int) dbMeterWidth - 4, 11, juce::Justification::centred);
 
-    g.setColour (currentTheme.lowAccent);
+    g.setColour (currentTheme.highAccent);
     g.drawText (juce::String (juce::jmax (-18.0f, maxCutDb), 1),
                 (int) dbScaleArea.getX() + 2, (int) curveArea.getBottom() - 13, (int) dbMeterWidth - 4, 11, juce::Justification::centred);
 
-    auto drawPanel = [&] (juce::Rectangle<int> area, const juce::String& title, juce::Colour borderCol)
+    auto drawPanel = [&] (juce::Rectangle<int> area, const juce::String& title, juce::Colour accentCol)
     {
         g.setColour (currentTheme.panelBg);
-        g.fillRoundedRectangle (area.toFloat(), 8.0f);
-        g.setColour (borderCol.withAlpha (0.55f));
-        g.drawRoundedRectangle (area.toFloat(), 8.0f, 1.5f);
+        g.fillRoundedRectangle (area.toFloat(), 9.0f);
+        g.setColour (accentCol.withAlpha (0.52f));
+        g.drawRoundedRectangle (area.toFloat(), 9.0f, 1.5f);
 
-        g.setColour (borderCol);
+        g.setColour (accentCol);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-        g.drawText (title, area.getX() + 10, area.getY() + 6, area.getWidth() - 20, 20, juce::Justification::centredLeft);
+        g.drawText (title, area.getX() + 12, area.getY() + 7, area.getWidth() - 24, 20, juce::Justification::centredLeft);
     };
 
-    drawPanel ({ 14, 234, 212, 250 }, "FILTROS HLF-3C (HP / LP)", currentTheme.filterAccent);
-    drawPanel ({ 236, 234, 260, 250 }, "EQP-1A GRAVES (CPS)", currentTheme.lowAccent);
-    drawPanel ({ 506, 234, 382, 250 }, "EQP-1A AGUDOS (KCS)", currentTheme.highAccent);
-    drawPanel ({ 14, 494, 874, 222 }, "MEQ-5 ECUALIZADOR DE MEDIOS", currentTheme.midAccent);
-    drawPanel ({ 900, 90, 226, 626 }, "NIVELES, VALVULAS Y MASTER", currentTheme.masterAccent);
+    drawPanel ({ 14, 234, 212, 244 }, "FILTROS HLF-3C (HP / LP)", currentTheme.filterAccent);
+    drawPanel ({ 236, 234, 260, 244 }, "EQP-1A GRAVES (CPS)", currentTheme.lowAccent);
+    drawPanel ({ 506, 234, 382, 244 }, "EQP-1A AGUDOS (KCS)", currentTheme.highAccent);
+    drawPanel ({ 14, 488, 874, 224 }, "MEQ-5 ECUALIZADOR DE MEDIOS", currentTheme.midAccent);
+    drawPanel ({ 900, 90, 226, 622 }, "NIVELES, VALVULAS Y MASTER", currentTheme.masterAccent);
 
-    slotABtn.setColour (juce::TextButton::buttonColourId,
-                        audioProcessor.getActiveSlot() == 0 ? currentTheme.lowAccent : juce::Colour (0xff2c3242));
-    slotBBtn.setColour (juce::TextButton::buttonColourId,
-                        audioProcessor.getActiveSlot() == 1 ? currentTheme.lowAccent : juce::Colour (0xff2c3242));
+    int activeSlot = audioProcessor.getActiveSlot();
+    juce::TextButton* slotBtns[4] = { &slotABtn, &slotBBtn, &slotCBtn, &slotDBtn };
+    for (int i = 0; i < 4; ++i)
+    {
+        slotBtns[i]->setColour (juce::TextButton::buttonColourId,
+                                activeSlot == i ? currentTheme.titleAccent : juce::Colour (0xff2a243d));
+    }
 
     auto drawMeter = [&] (int x, int y, int w, int h, float db, float peakDb, bool clipped, const juce::String& tag)
     {
-        g.setColour (clipped ? juce::Colours::red : juce::Colour (0xff252a38));
+        g.setColour (clipped ? juce::Colours::red : juce::Colour (0xff272138));
         g.fillRoundedRectangle ((float) x, (float) (y - 10), (float) w, 7.0f, 2.0f);
 
         g.setColour (currentTheme.screenBg);
@@ -870,43 +939,42 @@ void PultecLilacProAudioProcessorEditor::paint (juce::Graphics& g)
 
         float peakNorm = juce::jlimit (0.0f, 1.0f, (peakDb + 60.0f) / 60.0f);
         int peakY = y + h - (int) (h * peakNorm);
-        g.setColour (juce::Colours::white.withAlpha (0.85f));
+        g.setColour (juce::Colours::white.withAlpha (0.9f));
         g.drawLine ((float) x + 1, (float) peakY, (float) (x + w - 1), (float) peakY, 1.5f);
 
-        g.setColour (juce::Colours::lightgrey);
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+        g.setColour (juce::Colour (0xffe2e8f0));
+        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
         g.drawText (tag, x - 4, y + h + 2, w + 8, 14, juce::Justification::centred);
     };
 
-    drawMeter (920, 568, 16, 122, currentInDb, currentInPeakDb, inClipped, "IN");
-    drawMeter (1088, 568, 16, 122, currentOutDb, currentOutPeakDb, outClipped, "OUT");
+    drawMeter (918, 562, 16, 124, currentInDb, currentInPeakDb, inClipped, "IN");
+    drawMeter (1090, 562, 16, 124, currentOutDb, currentOutPeakDb, outClipped, "OUT");
 
     float deltaLufs = currentOutLufs - currentInLufs;
     juce::String inLufsStr  = (currentInLufs < -55.0f)  ? "--.-" : juce::String (currentInLufs, 1);
     juce::String outLufsStr = (currentOutLufs < -55.0f) ? "--.-" : juce::String (currentOutLufs, 1);
     juce::String deltaStr   = (currentInLufs < -55.0f)  ? "0.0"  : ((deltaLufs >= 0.0f ? "+" : "") + juce::String (deltaLufs, 1));
 
-    g.setColour (juce::Colour (0xffeceff4));
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    g.drawText ("LUFS In:  " + inLufsStr,  942, 564, 140, 16, juce::Justification::centred);
-    g.drawText ("LUFS Out: " + outLufsStr, 942, 581, 140, 16, juce::Justification::centred);
+    g.setColour (juce::Colour (0xfff8fafc));
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("LUFS In:  " + inLufsStr,  940, 558, 144, 16, juce::Justification::centred);
+    g.drawText ("LUFS Out: " + outLufsStr, 940, 576, 144, 16, juce::Justification::centred);
 
     g.setColour (currentTheme.masterAccent);
-    g.drawText ("Delta: " + deltaStr + " LU", 942, 599, 140, 16, juce::Justification::centred);
+    g.drawText ("Delta: " + deltaStr + " LU", 940, 595, 144, 16, juce::Justification::centred);
 
     g.setColour (currentTheme.filterAccent);
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
     float gmDb = audioProcessor.getGainMatchCompensationDb();
-    g.drawText ("Comp GM: " + juce::String (gmDb, 1) + " dB", 942, 620, 140, 16, juce::Justification::centred);
+    g.drawText ("Comp GM: " + juce::String (gmDb, 1) + " dB", 940, 616, 144, 16, juce::Justification::centred);
 
     int lat = audioProcessor.getLatencySamples();
-    g.setColour (juce::Colour (0xff81a1c1));
-    g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("Latencia: " + juce::String (lat) + " smp", 942, 638, 140, 16, juce::Justification::centred);
+    g.setColour (currentTheme.titleAccent);
+    g.setFont (juce::FontOptions (10.5f));
+    g.drawText ("Latencia: " + juce::String (lat) + " smp", 940, 635, 144, 16, juce::Justification::centred);
 
-    g.setColour (juce::Colour (0xff6c768f));
-    g.setFont (juce::FontOptions (9.5f));
-    g.drawText ("Clic: Reset Picos", 942, 658, 140, 15, juce::Justification::centred);
+    g.setColour (juce::Colour (0xff94a3b8));
+    g.setFont (juce::FontOptions (10.0f));
+    g.drawText ("Clic: Reset Picos", 940, 655, 144, 15, juce::Justification::centred);
 }
 
 void PultecLilacProAudioProcessorEditor::resized()
@@ -927,92 +995,101 @@ void PultecLilacProAudioProcessorEditor::resized()
                      juce::jmax (1, juce::roundToInt (h * sy)));
     };
 
-    setScaledBounds (bypassBtn, 218, 8, 66, 26);
-    setScaledBounds (presetCategoryBox, 288, 8, 110, 26);
-    setScaledBounds (presetItemBox, 402, 8, 154, 26);
-    setScaledBounds (savePresetBtn, 560, 8, 54, 26);
-    setScaledBounds (resetAllBtn, 618, 8, 44, 26);
-    setScaledBounds (slotABtn, 666, 8, 24, 26);
-    setScaledBounds (slotBBtn, 693, 8, 24, 26);
-    setScaledBounds (copyABBtn, 720, 8, 42, 26);
-    setScaledBounds (undoBtn, 766, 8, 44, 26);
-    setScaledBounds (redoBtn, 813, 8, 44, 26);
-    setScaledBounds (smartTargetBox, 862, 8, 96, 26);
-    setScaledBounds (smartTimeBox, 962, 8, 62, 26);
-    setScaledBounds (smartAssistBtn, 1028, 8, 98, 26);
+    setScaledBounds (bypassBtn, 212, 9, 58, 26);
+    setScaledBounds (slotABtn, 274, 9, 20, 26);
+    setScaledBounds (slotBBtn, 296, 9, 20, 26);
+    setScaledBounds (slotCBtn, 318, 9, 20, 26);
+    setScaledBounds (slotDBtn, 340, 9, 20, 26);
+    setScaledBounds (copySlotBtn, 363, 9, 42, 26);
+    setScaledBounds (undoBtn, 409, 9, 25, 26);
+    setScaledBounds (redoBtn, 436, 9, 25, 26);
+    setScaledBounds (presetCategoryBox, 465, 9, 94, 26);
+    setScaledBounds (prevPresetBtn, 562, 9, 20, 26);
+    setScaledBounds (presetItemBox, 584, 9, 134, 26);
+    setScaledBounds (nextPresetBtn, 720, 9, 20, 26);
+    setScaledBounds (savePresetBtn, 744, 9, 52, 26);
+    setScaledBounds (resetAllBtn, 799, 9, 42, 26);
+    setScaledBounds (smartTargetBox, 845, 9, 88, 26);
+    setScaledBounds (smartTimeBox, 936, 9, 50, 26);
+    setScaledBounds (smartAssistBtn, 990, 9, 136, 26);
 
-    setScaledBounds (phaseModeBox, 14, 50, 225, 26);
-    setScaledBounds (stereoModeBox, 249, 50, 255, 26);
-    setScaledBounds (soloBandBox, 514, 50, 200, 26);
-    setScaledBounds (showPreSpectrumBtn, 724, 50, 150, 26);
+    setScaledBounds (phaseModeBox, 14, 50, 178, 26);
+    setScaledBounds (oversamplingBox, 198, 50, 126, 26);
+    setScaledBounds (stereoModeBox, 330, 50, 224, 26);
+    setScaledBounds (soloBandBox, 560, 50, 168, 26);
+    setScaledBounds (showPreSpectrumBtn, 734, 50, 142, 26);
     setScaledBounds (themeBox, 900, 50, 226, 26);
 
-    setScaledBounds (hpfFreqLabel, 20, 266, 96, 16);
-    setScaledBounds (hpfFreqSlider, 20, 284, 96, 128);
-    setScaledBounds (hpfSlopeBox, 24, 422, 88, 24);
+    setScaledBounds (hpfFreqLabel, 20, 264, 96, 16);
+    setScaledBounds (hpfFreqSlider, 20, 282, 96, 124);
+    setScaledBounds (hpfSlopeBox, 24, 416, 88, 24);
 
-    setScaledBounds (lpfFreqLabel, 124, 266, 96, 16);
-    setScaledBounds (lpfFreqSlider, 124, 284, 96, 128);
-    setScaledBounds (lpfSlopeBox, 128, 422, 88, 24);
+    setScaledBounds (lpfFreqLabel, 124, 264, 96, 16);
+    setScaledBounds (lpfFreqSlider, 124, 282, 96, 124);
+    setScaledBounds (lpfSlopeBox, 128, 416, 88, 24);
 
     setScaledBounds (lowActiveBtn, 434, 238, 52, 22);
-    setScaledBounds (lowFreqBox, 306, 262, 120, 26);
-    setScaledBounds (lowBoostLabel, 248, 296, 114, 18);
-    setScaledBounds (lowBoostSlider, 248, 314, 114, 148);
-    setScaledBounds (lowAttenLabel, 370, 296, 114, 18);
-    setScaledBounds (lowAttenSlider, 370, 314, 114, 148);
+    setScaledBounds (lowFreqBox, 306, 260, 120, 25);
+    setScaledBounds (lowBoostLabel, 248, 290, 114, 17);
+    setScaledBounds (lowBoostSlider, 248, 308, 114, 144);
+    setScaledBounds (lowAttenLabel, 370, 290, 114, 17);
+    setScaledBounds (lowAttenSlider, 370, 308, 114, 144);
 
     setScaledBounds (highActiveBtn, 826, 238, 52, 22);
-    setScaledBounds (highFreqBox, 558, 262, 118, 26);
-    setScaledBounds (highAttenSelBox, 760, 262, 116, 26);
+    setScaledBounds (highFreqBox, 558, 260, 118, 25);
+    setScaledBounds (highAttenSelBox, 760, 260, 116, 25);
 
-    setScaledBounds (highBoostLabel, 514, 296, 118, 18);
-    setScaledBounds (highBoostSlider, 514, 314, 118, 148);
+    setScaledBounds (highBoostLabel, 514, 290, 118, 17);
+    setScaledBounds (highBoostSlider, 514, 308, 118, 144);
 
-    setScaledBounds (highBandwidthLabel, 638, 296, 118, 18);
-    setScaledBounds (highBandwidthSlider, 638, 314, 118, 148);
+    setScaledBounds (highBandwidthLabel, 638, 290, 118, 17);
+    setScaledBounds (highBandwidthSlider, 638, 308, 118, 144);
 
-    setScaledBounds (highAttenLabel, 762, 296, 118, 18);
-    setScaledBounds (highAttenSlider, 762, 314, 118, 148);
+    setScaledBounds (highAttenLabel, 762, 290, 118, 17);
+    setScaledBounds (highAttenSlider, 762, 308, 118, 144);
 
-    setScaledBounds (meqActiveBtn, 720, 500, 154, 24);
+    setScaledBounds (meqActiveBtn, 720, 494, 154, 24);
 
-    setScaledBounds (meqLowFreqBox, 108, 524, 125, 24);
-    setScaledBounds (meqLowLabel, 103, 550, 135, 16);
-    setScaledBounds (meqLowSlider, 103, 566, 135, 136);
+    setScaledBounds (meqLowFreqBox, 108, 520, 125, 24);
+    setScaledBounds (meqLowLabel, 103, 546, 135, 16);
+    setScaledBounds (meqLowSlider, 103, 562, 135, 136);
 
-    setScaledBounds (meqDipFreqBox, 388, 524, 125, 24);
-    setScaledBounds (meqDipLabel, 383, 550, 135, 16);
-    setScaledBounds (meqDipSlider, 383, 566, 135, 136);
+    setScaledBounds (meqDipFreqBox, 388, 520, 125, 24);
+    setScaledBounds (meqDipLabel, 383, 546, 135, 16);
+    setScaledBounds (meqDipSlider, 383, 562, 135, 136);
 
-    setScaledBounds (meqHighFreqBox, 668, 524, 125, 24);
-    setScaledBounds (meqHighLabel, 663, 550, 135, 16);
-    setScaledBounds (meqHighSlider, 663, 566, 135, 136);
+    setScaledBounds (meqHighFreqBox, 668, 520, 125, 24);
+    setScaledBounds (meqHighLabel, 663, 546, 135, 16);
+    setScaledBounds (meqHighSlider, 663, 562, 135, 136);
 
-    setScaledBounds (inputLabel, 914, 118, 92, 16);
-    setScaledBounds (inputSlider, 914, 134, 92, 98);
+    setScaledBounds (inputLabel, 914, 116, 92, 16);
+    setScaledBounds (inputSlider, 914, 132, 92, 98);
 
-    setScaledBounds (outputLabel, 1020, 118, 92, 16);
-    setScaledBounds (outputSlider, 1020, 134, 92, 98);
+    setScaledBounds (outputLabel, 1020, 116, 92, 16);
+    setScaledBounds (outputSlider, 1020, 132, 92, 98);
 
-    setScaledBounds (analogModeBox, 914, 240, 198, 25);
+    setScaledBounds (analogModeBox, 914, 238, 198, 25);
 
-    setScaledBounds (tubeDriveLabel, 914, 274, 92, 16);
-    setScaledBounds (tubeDriveSlider, 914, 290, 92, 98);
+    setScaledBounds (tubeDriveLabel, 914, 272, 92, 16);
+    setScaledBounds (tubeDriveSlider, 914, 288, 92, 98);
 
-    setScaledBounds (mixLabel, 1020, 274, 92, 16);
-    setScaledBounds (mixSlider, 1020, 290, 92, 98);
+    setScaledBounds (mixLabel, 1020, 272, 92, 16);
+    setScaledBounds (mixSlider, 1020, 288, 92, 98);
 
-    setScaledBounds (toleranceLabel, 914, 400, 92, 16);
-    setScaledBounds (toleranceSlider, 914, 416, 92, 96);
+    setScaledBounds (toleranceLabel, 914, 398, 92, 16);
+    setScaledBounds (toleranceSlider, 914, 414, 92, 96);
 
-    setScaledBounds (gainMatchBtn, 1012, 408, 106, 24);
-    setScaledBounds (lockOutputBtn, 1012, 436, 106, 24);
-    setScaledBounds (oversamplingBox, 1012, 464, 106, 25);
-    setScaledBounds (headroomBox, 1012, 494, 106, 25);
+    setScaledBounds (gainMatchBtn, 1012, 410, 106, 25);
+    setScaledBounds (lockOutputBtn, 1012, 441, 106, 25);
+    setScaledBounds (headroomBox, 1012, 472, 106, 26);
 
-    int barH = juce::jmax (24, juce::roundToInt (30 * sy));
-    helpBarLabel.setBounds (0, getHeight() - barH, getWidth(), barH);
+    int barH = juce::jmax (30, juce::roundToInt (36 * sy));
+    int badgeW = juce::jmax (54, juce::roundToInt (66 * sx));
+    infoBadgeLabel.setBounds (juce::roundToInt (10 * sx), getHeight() - barH + juce::roundToInt (5 * sy),
+                              badgeW, barH - juce::roundToInt (10 * sy));
+    helpBarLabel.setBounds (infoBadgeLabel.getRight() + juce::roundToInt (6 * sx), getHeight() - barH,
+                            getWidth() - infoBadgeLabel.getRight() - juce::roundToInt (30 * sx), barH);
+
     if (resizerCorner != nullptr)
     {
         int cornerSize = juce::jmax (14, juce::roundToInt (18 * juce::jmin (sx, sy)));
