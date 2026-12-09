@@ -1,4 +1,4 @@
-name: Build Pultec-1A Lilac Pro v3.4 (Windows x64 + macOS Universal)
+name: Build Pultec-1A Lilac Pro v3.5 (Windows x64 + macOS Universal)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
             throw "No se encontro el bundle VST3 compilado en $vst3Path"
           }
           New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-          Compress-Archive -Path $vst3Path -DestinationPath "dist\Pultec-1A_Lilac_Pro_v3.4_Windows_VST3_x64.zip" -Force
+          Compress-Archive -Path $vst3Path -DestinationPath "dist\Pultec-1A_Lilac_Pro_v3.5_Windows_VST3_x64.zip" -Force
 
       - name: Build Inno Setup .EXE Installer (64-bit)
         shell: pwsh
@@ -61,10 +61,10 @@ jobs:
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pultec-1A-Lilac-Pro-v3.4-Windows-x64
+          name: Pultec-1A-Lilac-Pro-v3.5-Windows-x64
           path: |
-            dist\Instalador_Pultec-1A_Lilac_Pro_v3.4_x64.exe
-            dist\Pultec-1A_Lilac_Pro_v3.4_Windows_VST3_x64.zip
+            dist\Instalador_Pultec-1A_Lilac_Pro_v3.5_x64.exe
+            dist\Pultec-1A_Lilac_Pro_v3.5_Windows_VST3_x64.zip
 
   build-macos-universal-vst3-and-pkg:
     runs-on: macos-latest
@@ -92,20 +92,20 @@ jobs:
           lipo -info "$VST3_PATH/Contents/MacOS/Pultec-1A Lilac Pro"
           mkdir -p dist-mac/payload/Library/Audio/Plug-Ins/VST3
           cp -R "$VST3_PATH" "dist-mac/payload/Library/Audio/Plug-Ins/VST3/"
-          ditto -c -k --sequesterRsrc --keepParent "$VST3_PATH" "dist-mac/Pultec-1A_Lilac_Pro_v3.4_macOS_Universal_VST3.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$VST3_PATH" "dist-mac/Pultec-1A_Lilac_Pro_v3.5_macOS_Universal_VST3.zip"
 
       - name: Build macOS .PKG Installer
         run: |
           pkgbuild --root "dist-mac/payload" \
                    --identifier "com.lilacaudio.pulteclilacpro.vst3" \
-                   --version "3.4.0" \
+                   --version "3.5.0" \
                    --install-location "/" \
-                   "dist-mac/Instalador_Pultec-1A_Lilac_Pro_v3.4_macOS_Universal.pkg"
+                   "dist-mac/Instalador_Pultec-1A_Lilac_Pro_v3.5_macOS_Universal.pkg"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pultec-1A-Lilac-Pro-v3.4-macOS-Universal
+          name: Pultec-1A-Lilac-Pro-v3.5-macOS-Universal
           path: |
-            dist-mac/Instalador_Pultec-1A_Lilac_Pro_v3.4_macOS_Universal.pkg
-            dist-mac/Pultec-1A_Lilac_Pro_v3.4_macOS_Universal_VST3.zip
+            dist-mac/Instalador_Pultec-1A_Lilac_Pro_v3.5_macOS_Universal.pkg
+            dist-mac/Pultec-1A_Lilac_Pro_v3.5_macOS_Universal_VST3.zip
